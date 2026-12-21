@@ -61,12 +61,12 @@ class SassTestKernel extends Kernel
 
     public function getCacheDir(): string
     {
-        return sys_get_temp_dir().'/cache'.spl_object_hash($this);
+        return sys_get_temp_dir().'/cache'.getmypid().'_'.spl_object_id($this);
     }
 
     public function getLogDir(): string
     {
-        return sys_get_temp_dir().'/logs'.spl_object_hash($this);
+        return sys_get_temp_dir().'/logs'.getmypid().'_'.spl_object_id($this);
     }
 
     public function getProjectDir(): string
