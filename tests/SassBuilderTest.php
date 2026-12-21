@@ -34,7 +34,7 @@ class SassBuilderTest extends TestCase
 
     public static function getFileName(string $basename): string
     {
-        $filename = SassFileHelper::hashFilename($basename);
+        $filename = SassFileHelper::hashFilename(__DIR__.'/fixtures/assets/'.$basename.'.scss', __DIR__.'/fixtures');
 
         return $filename.'.output.css';
     }
@@ -172,18 +172,57 @@ class SassBuilderTest extends TestCase
     /**
      * @dataProvider provideSassFilesForCssName
      */
-    public function testGuessCssNameFromSassFile(string $sassFile): void
+    public function testGuessCssNameFromSassFile(string $sassFile, string $relativePath): void
     {
         $this->assertSame(
-            '/output/'.SassFileHelper::hashFilename('app').'.output.css',
-            SassBuilder::guessCssNameFromSassFile($sassFile, '/output'),
+            '/output/app-'.substr(sha1($relativePath), 0, 10).'.output.css',
+            $this->createBuilder([], [], '/project')->guessCssNameFromSassFile($sassFile, '/output'),
         );
     }
 
     public static function provideSassFilesForCssName(): iterable
     {
-        yield 'scss' => ['/project/assets/styles/app.scss'];
-        yield 'sass' => ['/project/assets/styles/app.sass'];
+        yield 'scss' => ['/project/assets/styles/app.scss', 'assets/styles/app.scss'];
+        yield 'sass' => ['/project/assets/styles/app.sass', 'assets/styles/app.sass'];
+    }
+
+    public function testGuessCssNameFromSassFileDoesNotDependOnWorkingDirectory(): void
+    {
+        $sassFile = __DIR__.'/fixtures/assets/app.scss';
+        $builder = $this->createBuilder([]);
+        $expected = $builder->guessCssNameFromSassFile($sassFile, '/output');
+
+        // The web server runs in public/, and a "public/app/" directory has the name of the Sass file.
+        $workingDirectory = sys_get_temp_dir().'/sass-bundle-'.bin2hex(random_bytes(4));
+        mkdir($workingDirectory.'/app', 0777, true);
+        $previousWorkingDirectory = getcwd();
+        chdir($workingDirectory);
+
+        try {
+            $this->assertSame($expected, $builder->guessCssNameFromSassFile($sassFile, '/output'));
+        } finally {
+            chdir($previousWorkingDirectory);
+            rmdir($workingDirectory.'/app');
+            rmdir($workingDirectory);
+        }
+    }
+
+    public function testGuessCssNameFromSassFilesWithTheSameNameInDifferentDirectories(): void
+    {
+        $builder = $this->createBuilder([], [], '/project');
+
+        $this->assertNotSame(
+            $builder->guessCssNameFromSassFile('/project/assets/admin/app.scss', '/output'),
+            $builder->guessCssNameFromSassFile('/project/assets/lib/app.scss', '/output'),
+        );
+    }
+
+    public function testGuessCssNameFromSassFileDoesNotDependOnProjectLocation(): void
+    {
+        $this->assertSame(
+            $this->createBuilder([], [], '/project')->guessCssNameFromSassFile('/project/assets/app.scss', '/output'),
+            $this->createBuilder([], [], '/srv/www/project')->guessCssNameFromSassFile('/srv/www/project/assets/app.scss', '/output'),
+        );
     }
 
     public function testSassOptionStopOnError(): void
@@ -266,12 +305,12 @@ class SassBuilderTest extends TestCase
         $this->assertStringContainsString('color: red;', file_get_contents(__DIR__.'/fixtures/assets/'.self::getFileName('app')));
     }
 
-    private function createBuilder(array|string $sassFiles, array $options = []): SassBuilder
+    private function createBuilder(array|string $sassFiles, array $options = [], string $projectRootDir = __DIR__.'/fixtures'): SassBuilder
     {
         return new SassBuilder(
             array_map(static fn (string $file): string => __DIR__.'/fixtures/assets/'.$file, (array) $sassFiles),
             __DIR__.'/fixtures/assets/dist',
-            __DIR__.'/fixtures',
+            $projectRootDir,
             null,
             false,
             $options,

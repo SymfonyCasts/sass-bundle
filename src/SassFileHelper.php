@@ -9,6 +9,7 @@
 
 namespace Symfonycasts\SassBundle;
 
+use Symfony\Component\Filesystem\Exception\InvalidArgumentException;
 use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Finder\Finder;
 
@@ -128,15 +129,30 @@ final class SassFileHelper
         return $files;
     }
 
-    public static function hashFilename(string $filename): string
+    /**
+     * Hashes the path relative to the project root, so the name is the same wherever the project is located.
+     */
+    public static function hashFilename(string $sassFile, string $projectRootDir): string
     {
-        // Normalize the path to avoid issues with different OS.
-        $normalized = self::normalizePath(realpath($filename) ?: $filename);
+        $path = realpath($sassFile);
+        $rootDir = realpath($projectRootDir);
+        if (false === $path || false === $rootDir) {
+            // Resolve both paths or none: a symlink resolved on one side only gives a wrong relative path.
+            $path = $sassFile;
+            $rootDir = $projectRootDir;
+        }
 
-        // Hash the file path to create a unique filename.
-        $hash = substr(sha1($normalized), 0, 10);
+        try {
+            // The result always uses "/", so the hash is the same on every OS.
+            $relativePath = Path::makeRelative($path, $rootDir);
+        } catch (InvalidArgumentException) {
+            // There is no relative path between two Windows drives.
+            $relativePath = self::normalizePath($path);
+        }
 
-        return $filename.'-'.$hash;
+        $hash = substr(sha1($relativePath), 0, 10);
+
+        return basename(self::stripSassExtension($sassFile)).'-'.$hash;
     }
 
     public static function normalizePath(string $path): string
