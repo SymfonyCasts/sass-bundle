@@ -5,7 +5,11 @@ on:
     push:
         branches: ['main']
     schedule:
-        - cron: '0 0 * * 0'
+        # Weekly run, Sundays 03:17 UTC. Off the full hour on purpose: GitHub delays
+        # scheduled runs at busy times, and minute 0 of an hour is the busiest.
+        # GitHub disables scheduled workflows in public repos after 60 days
+        # without repository activity, so re-enable it in the Actions tab if needed.
+        - cron: '17 3 * * 0'
 
 jobs:
     test:
