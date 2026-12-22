@@ -14,6 +14,7 @@ use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\AssetMapper\MappedAsset;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfonycasts\SassBundle\SassBuilder;
+use Symfonycasts\SassBundle\Tests\fixtures\SassTestKernel;
 
 class FunctionalTest extends KernelTestCase
 {
@@ -34,7 +35,15 @@ class FunctionalTest extends KernelTestCase
 
     protected function tearDown(): void
     {
+        parent::tearDown();
+
         unlink(__DIR__.'/fixtures/assets/app.css');
+
+        $filesystem = new Filesystem();
+        $filesystem->remove([
+            SassTestKernel::getTempDir().'/cache',
+            SassTestKernel::getTempDir().'/logs',
+        ]);
     }
 
     public function testBuildCssIfUsed(): void
