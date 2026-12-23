@@ -90,9 +90,17 @@ the correct Sass binary installed in the system and use it. If the binary is not
 the bundle will automatically download the correct one for your system and put it into
 the ``bin/dart-sass`` directory.
 
-When you run ``sass:build``, that binary is used to compile Sass files into a ``var/sass/app.built.css``
+When you run ``sass:build``, that binary is used to compile Sass files into a ``var/sass/app-<hash>.output.css``
 file. Finally, when the contents of ``assets/styles/app.scss`` are requested, the bundle swaps
-the contents of that file with the contents of ``var/sass/app.built.css``. Nice!
+the contents of that file with the contents of ``var/sass/app-<hash>.output.css``. Nice!
+
+.. note::
+
+    The ``<hash>`` is based on the source file's path relative to the project root, *not* on its
+    content. It prevents conflicts between files with the same name in different directories, e.g.
+    ``assets/styles/app.scss`` and ``assets/styles/admin/app.scss``. The public file name (e.g.
+    ``/assets/styles/app-<digest>.css``) gets its own content-based digest from AssetMapper, so
+    browsers load the new file when your styles change.
 
 Excluding Sass Files from AssetMapper
 -------------------------------------
