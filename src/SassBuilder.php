@@ -76,10 +76,9 @@ class SassBuilder
     /**
      * @internal
      */
-    public static function guessCssNameFromSassFile(string $sassFile, string $outputDirectory): string
+    public function guessCssNameFromSassFile(string $sassFile, string $outputDirectory): string
     {
-        $fileName = basename(SassFileHelper::stripSassExtension($sassFile));
-        $fileName = SassFileHelper::hashFilename($fileName);
+        $fileName = SassFileHelper::hashFilename($sassFile, $this->projectRootDir);
 
         return $outputDirectory.'/'.$fileName.'.output.css';
     }
